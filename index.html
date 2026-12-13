@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우리 매장 진짜 본전 R/S 판정기 | 스크린골프연구소</title>
+<meta name="description" content="POS에 뜨는 현재 R/S가 남는 장사인지 10초 안에 판정합니다. 룸 수와 하루 총 게임 수, 월 고정비만 넣으면 내 매장 본전 R/S와 월 예상 손익이 바로 나옵니다.">
+<meta name="theme-color" content="#0E3A2A">
+<meta property="og:type" content="website">
+<meta property="og:title" content="우리 매장 진짜 본전 R/S 판정기">
+<meta property="og:description" content="룸 수·하루 총 게임 수·월 고정비만 넣으면, 내 매장 본전 R/S와 월 예상 손익이 10초 만에 나옵니다. 골프존 파크·비전 어느 매장이든.">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E3A2A'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23F3EEE2' font-family='sans-serif' font-weight='bold'%3ERS%3C/text%3E%3C/svg%3E">
+<style>
+  :root{
+    --ink:#12291F;
+    --ink-soft:#4A5F53;
+    --muted:#8A7F68;
+    --cream:#F3EEE2;
+    --paper:#FFFCF4;
+    --line:#DED6C4;
+    --hair:#ECE5D6;
+    --green:#1C6B4B;
+    --green-deep:#0E3A2A;
+    --amber:#F4C87A;
+    --mint:#8FE0B6;
+    --coral:#FFA894;
+    --shadow:0 1px 2px rgba(18,41,31,.05), 0 10px 28px -18px rgba(18,41,31,.45);
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+  body{
+    margin:0;background:var(--cream);color:var(--ink);
+    font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    line-height:1.5;-webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit}
+  button{font:inherit}
+
+  /* 상단 브랜드 바 */
+  .topbar{background:var(--green-deep);color:var(--cream)}
+  .topbar-in{max-width:720px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 18px}
+  .brand{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.05em}
+  .brand .mark{width:17px;height:17px;border:1.5px solid rgba(243,238,226,.75);border-radius:50%;position:relative;flex:0 0 auto}
+  .brand .mark::after{content:"";position:absolute;inset:4px;border-radius:50%;background:rgba(243,238,226,.75)}
+  .chip{border:1px solid rgba(243,238,226,.32);border-radius:999px;padding:3px 9px;font-size:11px;letter-spacing:.04em;color:#DCD3BE;white-space:nowrap}
+
+  /* 히어로 */
+  .hero{max-width:720px;margin:0 auto;padding:26px 18px 2px}
+  .eyebrow{margin:0 0 10px;font-size:11.5px;font-weight:700;letter-spacing:.14em;color:var(--green)}
+  h1{margin:0 0 13px;font-size:clamp(27px,7.7vw,38px);line-height:1.25;letter-spacing:-.025em;font-weight:800}
+  h1 mark{background:linear-gradient(rgba(28,107,75,.16),rgba(28,107,75,.16)) no-repeat;background-size:100% .3em;background-position:0 92%;color:inherit;padding:0 2px;margin:0 -2px;border-radius:1px}
+  .lead{margin:0;color:var(--ink-soft);font-size:14.5px;line-height:1.78;letter-spacing:-.01em}
+  .example{margin:14px 0 0;padding:10px 12px;border-left:2px solid rgba(28,107,75,.45);background:rgba(255,252,244,.55);border-radius:0 8px 8px 0;font-size:12.5px;line-height:1.65;color:var(--ink-soft)}
+  .example b{color:var(--green-deep);font-variant-numeric:tabular-nums}
+
+  main{max-width:720px;margin:0 auto;padding:0 18px 96px}
+  .card{background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:8px 16px 6px;margin:14px 0}
+  .sec-head{display:flex;align-items:baseline;gap:9px;padding:10px 2px 2px}
+  .sec-num{font-size:10.5px;font-weight:700;letter-spacing:.12em;color:#A2957A;font-variant-numeric:tabular-nums}
+  .sec-title{font-size:14.5px;font-weight:800;letter-spacing:-.015em}
+  .sec-reset{margin-left:auto;background:none;border:0;padding:4px 2px;color:#9C8F73;font-size:11.5px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 2px;border-top:1px solid var(--hair)}
+  .row:first-of-type{border-top:0}
+  .row-main{min-width:0}
+  .row-label{display:block;font-size:14px;letter-spacing:-.01em;color:var(--ink)}
+  .row-help{display:block;margin-top:2px;font-size:11.5px;line-height:1.5;color:var(--muted)}
+
+  /* 수량 스테퍼 */
+  .step{display:inline-flex;align-items:stretch;flex:0 0 auto;border:1px solid var(--line);border-radius:12px;background:#fff;overflow:hidden;box-shadow:0 1px 0 rgba(18,41,31,.04)}
+  .step button{width:44px;border:0;background:#FBF8F0;color:var(--green-deep);font-size:21px;font-weight:600;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+  .step button:active{background:#EDE6D4}
+  .step input{width:62px;border:0;padding:11px 0;text-align:center;font-size:18px;font-weight:800;color:var(--ink);background:#fff;font-variant-numeric:tabular-nums;-moz-appearance:textfield}
+  .step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .step input:focus{outline:none}
+  .step:focus-within{border-color:var(--green);box-shadow:0 0 0 3px rgba(28,107,75,.14)}
+  .unit{font-size:12px;color:var(--muted);flex:0 0 auto}
+
+  /* 금액 입력 */
+  .money{display:flex;align-items:baseline;justify-content:flex-end;gap:5px;flex:0 1 auto;width:134px;border-bottom:1.5px solid var(--line);padding:2px 1px 4px}
+  .money input{width:100%;min-width:0;border:0;background:transparent;text-align:right;font-size:16.5px;font-weight:800;color:var(--ink);padding:0;font-variant-numeric:tabular-nums}
+  .money input:focus{outline:none}
+  .money:focus-within{border-color:var(--green)}
+  .money .unit{padding-bottom:2px}
+
+  /* 환산 표시 */
+  .live{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 2px 10px;padding:9px 12px;border-radius:11px;background:rgba(28,107,75,.075);color:var(--green-deep);font-size:12.5px;line-height:1.45}
+  .live .live-k{font-weight:700}
+  .live b{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+
+  .total{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px;padding:12px 2px 13px;border-top:1.5px dashed #D9D0BC;font-size:13px;color:var(--ink-soft)}
+  .total b{font-size:18px;font-weight:800;color:var(--green-deep);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+  /* 결과 카드 */
+  .result{position:relative;margin:18px 0 0;padding:20px 18px 18px;border-radius:18px;color:var(--cream);
+    background:radial-gradient(125% 95% at 100% 0%,#17563f 0%,#0E3A2A 58%,#0C3325 100%);
+    box-shadow:0 18px 40px -26px rgba(14,58,42,.95),0 2px 0 rgba(255,255,255,.06) inset}
+  .badge{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;font-size:12px;font-weight:800;letter-spacing:.01em;border:1px solid transparent}
+  .badge .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .badge.mid{color:var(--amber);background:rgba(244,200,122,.12);border-color:rgba(244,200,122,.30)}
+  .badge.good{color:var(--mint);background:rgba(143,224,182,.12);border-color:rgba(143,224,182,.30)}
+  .badge.bad{color:var(--coral);background:rgba(255,168,148,.13);border-color:rgba(255,168,148,.32)}
+  .verdict{margin:10px 0 16px;font-size:13px;line-height:1.62;color:rgba(243,238,226,.78);letter-spacing:-.01em}
+
+  .cmp{display:grid;grid-template-columns:1fr 1px 1fr;gap:10px;align-items:center}
+  .cmp-col{min-width:0}
+  .cmp-label{display:block;font-size:11px;letter-spacing:.05em;color:rgba(243,238,226,.62)}
+  .cmp-value{display:block;margin-top:2px;font-size:clamp(31px,9.2vw,42px);font-weight:800;line-height:1.08;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+  .cmp-value.be{color:var(--amber)}
+  .cmp-sub{display:block;margin-top:5px;font-size:11px;line-height:1.4;color:rgba(243,238,226,.55)}
+  .cmp-sep{width:1px;height:56px;background:rgba(243,238,226,.18);justify-self:center}
+
+  .gap{display:flex;align-items:center;gap:8px;margin-top:16px;padding:9px 12px;border-radius:10px;background:rgba(0,0,0,.18);font-size:12.5px;font-weight:700;letter-spacing:-.01em}
+  .gap::before{content:"";width:0;height:0;border-left:5px solid currentColor;border-top:4px solid transparent;border-bottom:4px solid transparent;flex:0 0 auto;opacity:.8}
+
+  .pl{margin-top:16px;padding-top:14px;border-top:1px solid rgba(243,238,226,.16)}
+  .pl-label{font-size:11px;letter-spacing:.05em;color:rgba(243,238,226,.62)}
+  .pl-value{margin-top:3px;font-size:clamp(26px,7.8vw,33px);font-weight:800;line-height:1.15;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+  .pl-value .approx{margin-right:5px;font-size:.5em;font-weight:600;letter-spacing:0;color:rgba(243,238,226,.55)}
+  .pl-value.pos{color:var(--mint)}
+  .pl-value.neg{color:var(--coral)}
+  .pl-value.zero{color:var(--cream)}
+  .pl-note{margin-top:6px;font-size:12px;line-height:1.55;color:rgba(243,238,226,.66)}
+
+  /* CTA */
+  .cta{margin:14px 0 0;padding:18px 17px 16px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
+  .cta h2{margin:0 0 9px;font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.4}
+  .cta p{margin:0 0 14px;font-size:13px;line-height:1.72;color:var(--ink-soft);letter-spacing:-.01em}
+  .btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:15px 14px;border:0;border-radius:12px;font-size:15px;font-weight:800;letter-spacing:-.015em;text-decoration:none;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}
+  .btn:active{transform:translateY(1px)}
+  .btn-kakao{background:#FEE500;color:#3B1E1E;box-shadow:0 8px 18px -12px rgba(59,30,30,.9)}
+  .btn-kakao .ico{font-size:16px}
+  .btn-copy{margin-top:9px;padding:12px 14px;background:#fff;border:1px solid var(--line);color:var(--green-deep);font-size:13px;font-weight:700}
+  .btn-copy.done{background:rgba(28,107,75,.09);border-color:rgba(28,107,75,.32)}
+  .cta-foot{margin:10px 0 0;font-size:11px;line-height:1.55;color:var(--muted);text-align:center}
+
+  /* 계산 근거 */
+  details{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:rgba(255,252,244,.62)}
+  summary{display:flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;font-weight:800;color:var(--green-deep);list-style:none;letter-spacing:-.01em}
+  summary::-webkit-details-marker{display:none}
+  summary::before{content:"＋";font-size:12px;color:#A2957A;font-weight:700}
+  details[open] summary::before{content:"－"}
+  .kv{display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid var(--hair);font-size:12.5px;color:var(--ink-soft)}
+  .kv:first-of-type{margin-top:8px}
+  .kv b{flex:0 0 auto;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .foot{margin:16px 2px 0;font-size:11.5px;line-height:1.72;color:var(--muted);letter-spacing:-.005em}
+  .footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-top:22px;padding-top:16px;border-top:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+  .footer a{color:var(--green);font-weight:800;text-decoration:none}
+
+  /* 하단 고정 요약 */
+  .sticky{position:fixed;left:0;right:0;bottom:0;z-index:30;padding-bottom:env(safe-area-inset-bottom);
+    background:rgba(255,252,244,.97);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+    border-top:1px solid var(--line);box-shadow:0 -8px 24px -20px rgba(18,41,31,.6);
+    transform:translateY(115%);transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+  .sticky.show{transform:translateY(0)}
+  .sticky button{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;max-width:720px;margin:0 auto;padding:11px 18px;background:none;border:0;cursor:pointer;text-align:left;color:var(--ink)}
+  .sticky .sn{font-size:12.5px;color:var(--ink-soft);letter-spacing:-.01em}
+  .sticky .sn b{font-size:15px;color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .sticky .sp{font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em;white-space:nowrap}
+  .sticky .sp.pos{color:var(--green)}
+  .sticky .sp.neg{color:#A62F26}
+  .sticky .arrow{font-size:11px;color:#A2957A}
+
+  @media (prefers-reduced-motion:reduce){
+    html{scroll-behavior:auto}
+    *{transition:none!important;animation:none!important}
+  }
+  @media (min-width:560px){
+    .hero{padding-top:34px}
+    .lead{font-size:15px}
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-in">
+    <div class="brand"><span class="mark" aria-hidden="true"></span>스크린골프연구소</div>
+    <span class="chip">무료 맛보기 · 로그인 없음</span>
+  </div>
+</div>
+
+<header class="hero">
+  <p class="eyebrow">운영 사장님용 · 10초 판정</p>
+  <h1>우리 매장 진짜 <mark>본전 R/S</mark><br>판정기</h1>
+  <p class="lead">
+    골프존 파크 POS에는 ‘현재 R/S’만, 비전·타 브랜드는 ‘오늘 총 게임 수’만 뜹니다.
+    정작 <b>내 월 고정비를 넘으려면 몇 R/S가 필요한지</b>는 알려 주지 않죠.
+    룸 수와 하루 총 게임 수만 넣으면, 지금 남는 장사인지 10초 만에 판정해 드립니다.
+  </p>
+  <p class="example">예시) 150평·8룸 매장 · 하루 44게임 · 월 고정비 2,800만 원 → <b>본전 R/S 5.6</b></p>
+</header>
+
+<main>
+
+  <section class="card" aria-labelledby="s1">
+    <div class="sec-head">
+      <span class="sec-num">01</span>
+      <h2 class="sec-title" id="s1">매장 규모와 하루 영업량</h2>
+      <button type="button" class="sec-reset" id="resetBtn">기본값</button>
+    </div>
+
+    <div class="row">
+      <div class="row-main">
+        <label class="row-label" for="rooms">룸 수</label>
+        <span class="row-help">실제 영업하는 타석(방) 수</span>
+      </div>
+      <div class="step">
+        <button type="button" data-step="rooms" data-delta="-1" aria-label="룸 수 줄이기">−</button>
+        <input id="rooms" type="text" inputmode="numeric" value="8" aria-label="룸 수" autocomplete="off">
+        <button type="button" data-step="rooms" data-delta="1" aria-label="룸 수 늘리기">＋</button>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="row-main">
+        <label class="row-label" for="games">하루 총 게임 수</label>
+        <span class="row-help">POS의 오늘 총 게임 수, 또는 요즘 하루 평균</span>
+      </div>
+      <div class="step">
+        <button type="button" data-step="games" data-delta="-1" aria-label="하루 총 게임 수 줄이기">−</button>
+        <input id="games" type="text" inputmode="numeric" value="44" aria-label="하루 총 게임 수" autocomplete="off">
+        <button type="button" data-step="games" data-delta="1" aria-label="하루 총 게임 수 늘리기">＋</button>
+      </div>
+    </div>
+
+    <div class="live">
+      <span class="live-k">자동 환산 현재 R/S</span>
+      <b id="liveRS">5.5</b>
+      <span id="liveCalc" style="color:#4A5F53">44게임 ÷ 8룸</span>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="s2">
+    <div class="sec-head">
+      <span class="sec-num">02</span>
+      <h2 class="sec-title" id="s2">게임 한 판에 남는 돈</h2>
+    </div>
+    <div class="row">
+      <div class="row-main">
+        <label class="row-label" for="ticket">평균 객단가</label>
+        <span class="row-help">부가세 별도 금액으로 넣어 주세요</span>
+      </div>
+      <div class="money">
+        <input id="ticket" type="text" inputmode="numeric" value="22,500" aria-label="평균 객단가 (원)" autocomplete="off">
+        <span class="unit">원</span>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-main">
+        <span class="row-label">게임당 변동비</span>
+        <span class="row-help">전기·소모품 등 게임을 돌릴 때 드는 비용</span>
+      </div>
+      <div class="money" style="border-bottom-color:transparent">
+        <span style="font-size:15px;font-weight:700;color:#4A5F53;font-variant-numeric:tabular-nums">2,000 원</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="s3">
+    <div class="sec-head">
+      <span class="sec-num">03</span>
+      <h2 class="sec-title" id="s3">월 고정비</h2>
+    </div>
+    <div class="row">
+      <div class="row-main"><label class="row-label" for="rent">임대료</label></div>
+      <div class="money">
+        <input id="rent" type="text" inputmode="numeric" value="1000" aria-label="월 임대료 (만 원)" autocomplete="off">
+        <span class="unit">만 원</span>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-main"><label class="row-label" for="lease">리스료</label></div>
+      <div class="money">
+        <input id="lease" type="text" inputmode="numeric" value="700" aria-label="월 리스료 (만 원)" autocomplete="off">
+        <span class="unit">만 원</span>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-main">
+        <label class="row-label" for="labor">인건비</label>
+        <span class="row-help">사장님 인건비를 넣어도 됩니다</span>
+      </div>
+      <div class="money">
+        <input id="labor" type="text" inputmode="numeric" value="600" aria-label="월 인건비 (만 원)" autocomplete="off">
+        <span class="unit">만 원</span>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-main"><label class="row-label" for="etc">관리비·통신·기타</label></div>
+      <div class="money">
+        <input id="etc" type="text" inputmode="numeric" value="500" aria-label="월 관리비·통신·기타 (만 원)" autocomplete="off">
+        <span class="unit">만 원</span>
+      </div>
+    </div>
+    <div class="total">
+      <span>월 고정비 합계</span>
+      <b id="totalCost">2,800만 원</b>
+    </div>
+  </section>
+
+  <section class="result" id="result" aria-labelledby="resultLabel">
+    <h2 id="resultLabel" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">판정 결과</h2>
+    <div class="badge mid" id="badge"><span class="dot"></span><span id="badgeText">아슬아슬 본전 구간</span></div>
+    <p class="verdict" id="verdict">본전 근처입니다. 게임이 조금만 밀리면 적자로 넘어갑니다.</p>
+
+    <div class="cmp">
+      <div class="cmp-col">
+        <span class="cmp-label">현재 R/S</span>
+        <span class="cmp-value" id="curRS">5.5</span>
+        <span class="cmp-sub" id="curSub">하루 44게임 ÷ 8룸</span>
+      </div>
+      <div class="cmp-sep" aria-hidden="true"></div>
+      <div class="cmp-col">
+        <span class="cmp-label">내 매장 본전 R/S</span>
+        <span class="cmp-value be" id="beRS">5.6</span>
+        <span class="cmp-sub">여기서부터 남는 장사</span>
+      </div>
+    </div>
+
+    <div class="gap" id="gapText">방당 하루 0.1게임 부족</div>
+
+    <div class="pl">
+      <div class="pl-label">월 예상 손익</div>
+      <div class="pl-value neg" id="plValue" aria-live="polite"><span class="approx">약</span>−49만 원</div>
+      <div class="pl-note" id="plNote">하루 총 0.8게임만 더 돌면 본전입니다.</div>
+    </div>
+  </section>
+
+  <section class="cta" aria-labelledby="ctaTitle">
+    <h2 id="ctaTitle">내 매장 조건까지 넣어 다시 계산해 드립니다</h2>
+    <p>고정비를 줄일 수 있는지, 리스나 양도·출구 비용까지 계산하면 버틸지 정리할지 숫자로 같이 봐 드립니다.</p>
+    <a class="btn btn-kakao" href="https://pf.kakao.com/_UHveX/chat" target="_blank" rel="noopener noreferrer">
+      <span class="ico" aria-hidden="true">💬</span>카톡 채널로 내 매장 숫자 물어보기
+    </a>
+    <button type="button" class="btn btn-copy" id="copyBtn">내 입력 숫자 복사하기</button>
+    <p class="cta-foot">복사한 숫자를 카톡 채널에 붙여 넣으면 상담이 훨씬 빨라집니다.</p>
+  </section>
+
+  <details>
+    <summary>계산 근거 보기</summary>
+    <div class="kv"><span>게임당 남는 돈 (객단가 − 변동비 2,000원)</span><b id="kContrib">20,500원</b></div>
+    <div class="kv"><span>한 달 본전 게임 수</span><b id="kBeMonth">1,366게임</b></div>
+    <div class="kv"><span>하루 본전 게임 수</span><b id="kBeDay">45게임</b></div>
+    <div class="kv"><span>지금 하루 게임 수</span><b id="kNowDay">44게임</b></div>
+    <div class="kv"><span>한 달 영업일수 가정</span><b>30.5일</b></div>
+  </details>
+
+  <p class="foot">
+    ※ 한 달 30.5일 · 게임당 변동비 2,000원 · 부가세 별도 기준 시뮬레이션입니다.
+    실제 전기료·소모품비·세금에 따라 달라질 수 있습니다.
+  </p>
+  <p class="foot">
+    계산 결과는 참고용이며, 매장별 임대 조건·리스 구조·상권에 따라 실제 손익은 달라집니다.
+  </p>
+
+  <footer class="footer">
+    <span>스크린골프연구소 · 창업·양도양수·리스 상담</span>
+    <a href="https://pf.kakao.com/_UHveX/chat" target="_blank" rel="noopener noreferrer">카톡 채널 바로가기 →</a>
+  </footer>
+</main>
+
+<div class="sticky" id="sticky">
+  <button type="button" id="stickyBtn" aria-label="판정 결과로 이동">
+    <span class="sn">현재 <b id="sCur">5.5</b> · 본전 <b id="sBe">5.6</b></span>
+    <span class="sp neg" id="sPl">약 −49만 원 <span class="arrow" aria-hidden="true">▲</span></span>
+  </button>
+</div>
+
+<noscript>
+  <div style="max-width:720px;margin:0 auto;padding:0 18px 40px">
+    <p style="padding:12px 14px;border:1px solid #DED6C4;border-radius:12px;background:#FFFCF4;font-size:13px;line-height:1.6">
+      이 판정기는 브라우저에서 바로 계산되는 도구라 JavaScript가 필요합니다. 브라우저 설정에서 JavaScript를 켜고 다시 열어 주세요.
+    </p>
+  </div>
+</noscript>
+
+<script>
+(function () {
+  "use strict";
+
+  var DAYS = 30.5;        // 한 달 영업일수 가정
+  var VAR_COST = 2000;    // 게임당 변동비 (원)
+
+  var DEFAULTS = { rooms: "8", games: "44", ticket: "22,500", rent: "1000", lease: "700", labor: "600", etc: "500" };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var roomsEl = $("rooms"), gamesEl = $("games"), ticketEl = $("ticket");
+  var costEls = [$("rent"), $("lease"), $("labor"), $("etc")];
+
+  var els = {
+    liveRS: $("liveRS"), liveCalc: $("liveCalc"), totalCost: $("totalCost"),
+    badge: $("badge"), badgeText: $("badgeText"), verdict: $("verdict"),
+    curRS: $("curRS"), beRS: $("beRS"), curSub: $("curSub"),
+    gapText: $("gapText"), plValue: $("plValue"), plNote: $("plNote"),
+    kContrib: $("kContrib"), kBeMonth: $("kBeMonth"), kBeDay: $("kBeDay"), kNowDay: $("kNowDay"),
+    sCur: $("sCur"), sBe: $("sBe"), sPl: $("sPl"),
+    copyBtn: $("copyBtn"), sticky: $("sticky")
+  };
+
+  function digits(str) {
+    var d = String(str == null ? "" : str).replace(/[^0-9]/g, "");
+    return d === "" ? 0 : parseInt(d, 10);
+  }
+
+  function num(el) { return digits(el.value); }
+
+  // 천 단위 콤마 (커서 위치 유지)
+  function formatThousands(el) {
+    var raw = el.value;
+    var start = el.selectionStart;
+    if (start === null) start = raw.length;
+    var digitsBeforeCaret = raw.slice(0, start).replace(/[^0-9]/g, "").length;
+    var d = raw.replace(/[^0-9]/g, "").slice(0, 9);
+    var out = d.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    if (el.value === out) return;
+    el.value = out;
+    var pos = 0, seen = 0;
+    while (pos < out.length && seen < digitsBeforeCaret) {
+      if (/[0-9]/.test(out.charAt(pos))) seen++;
+      pos++;
+    }
+    try { el.setSelectionRange(pos, pos); } catch (e) { /* noop */ }
+  }
+
+  function stripToDigits(el) {
+    var v = el.value.replace(/[^0-9]/g, "");
+    if (el.value !== v) el.value = v;
+  }
+
+  function fmt1(n) {
+    if (!isFinite(n)) return "–";
+    return (Math.round(n * 10) / 10).toFixed(1);
+  }
+
+  function fmtInt(n) {
+    return Math.round(n).toLocaleString("ko-KR");
+  }
+
+  // 원 단위 -> "약 2,800만 원" 스타일 (부호 포함)
+  function wonText(v) {
+    var a = Math.abs(v);
+    var body;
+    if (a >= 100000) {
+      body = fmtInt(a / 10000) + "만 원";
+    } else {
+      body = fmtInt(a / 100) * 100;
+      body = body.toLocaleString("ko-KR") + "원";
+    }
+    var sign = v > 0 ? "+" : (v < 0 ? "−" : "");
+    return sign + body;
+  }
+
+  function wonPlain(v) {
+    var a = Math.abs(v);
+    var body = a >= 100000 ? fmtInt(a / 10000) + "만 원" : fmtInt(a) + "원";
+    var sign = v > 0 ? "+" : (v < 0 ? "-" : "");
+    return sign + body;
+  }
+
+  function monthText(manwon) {
+    return fmtInt(manwon) + "만 원";
+  }
+
+  function setBadge(kind, text) {
+    els.badge.className = "badge " + kind;
+    els.badgeText.textContent = text;
+  }
+
+  var state = { rooms: 8, games: 44, ticket: 22500, fixedMan: 2800, curRS: 5.5, beRS: 5.6, pl: 0, diff: 0, valid: true };
+
+  function calc() {
+    var rooms = num(roomsEl);
+    var games = num(gamesEl);
+    var ticket = num(ticketEl);
+    var fixedMan = 0;
+    for (var i = 0; i < costEls.length; i++) fixedMan += num(costEls[i]);
+
+    var safeRooms = Math.max(1, rooms);
+    var curRS = games / safeRooms;
+    var contrib = ticket - VAR_COST;
+    var fixedWon = fixedMan * 10000;
+
+    els.totalCost.textContent = monthText(fixedMan);
+    els.liveRS.textContent = rooms > 0 ? fmt1(curRS) : "–";
+    els.liveCalc.textContent = rooms > 0
+      ? "(" + fmtInt(games) + "게임 ÷ " + fmtInt(safeRooms) + "룸)"
+      : "룸 수를 넣어 주세요";
+
+    state.rooms = rooms;
+    state.games = games;
+    state.ticket = ticket;
+    state.fixedMan = fixedMan;
+    state.curRS = curRS;
+
+    els.curRS.textContent = fmt1(curRS);
+    els.curSub.textContent = "하루 " + fmtInt(games) + "게임 ÷ " + fmtInt(safeRooms) + "룸";
+    els.kNowDay.textContent = fmtInt(games) + "게임";
+
+    // 계산 불가 방어
+    if (contrib <= 0) {
+      state.valid = false;
+      setBadge("bad", "계산할 수 없음");
+      els.verdict.textContent = "평균 객단가가 게임당 변동비 2,000원보다 낮습니다. 객단가를 다시 확인해 주세요.";
+      els.beRS.textContent = "–";
+      els.gapText.textContent = "객단가를 확인해 주세요";
+      els.plValue.className = "pl-value zero";
+      els.plValue.innerHTML = '<span class="approx">약</span>–';
+      els.plNote.textContent = "객단가가 변동비보다 커야 본전 R/S를 계산할 수 있습니다.";
+      els.kContrib.textContent = fmtInt(contrib) + "원";
+      els.kBeMonth.textContent = "–";
+      els.kBeDay.textContent = "–";
+      els.sCur.textContent = fmt1(curRS);
+      els.sBe.textContent = "–";
+      els.sPl.textContent = "계산 불가";
+      els.sPl.className = "sp";
+      return;
+    }
+
+    state.valid = true;
+    var beGamesMonth = fixedWon / contrib;
+    var beRS = beGamesMonth / safeRooms / DAYS;
+    var curMonthGames = games * DAYS;
+    var pl = curMonthGames * contrib - fixedWon;
+    var diff = curRS - beRS;
+    var gamesPerDay = diff * safeRooms;
+
+    state.beRS = beRS;
+    state.pl = pl;
+    state.diff = diff;
+
+    els.beRS.textContent = fmt1(beRS);
+    els.plValue.className = "pl-value " + (pl > 0 ? "pos" : (pl < 0 ? "neg" : "zero"));
+    els.plValue.innerHTML = '<span class="approx">약</span>' + wonText(pl);
+    els.kContrib.textContent = fmtInt(contrib) + "원";
+    els.kBeMonth.textContent = fmtInt(beGamesMonth) + "게임";
+    els.kBeDay.textContent = fmtInt(beGamesMonth / DAYS) + "게임";
+
+    // 판정 배지
+    if (diff >= 0.5) {
+      setBadge("good", "여유 구간");
+      els.verdict.textContent = "지금 영업량이면 월 고정비를 넘고도 남습니다. 다만 리스 종료·재투자 시점은 따로 봐야 합니다.";
+    } else if (diff >= -0.3) {
+      setBadge("mid", "아슬아슬 본전 구간");
+      els.verdict.textContent = "본전 근처입니다. 게임이 조금만 밀리면 적자로 넘어갑니다.";
+    } else {
+      setBadge("bad", "적자 경고 구간");
+      els.verdict.textContent = "지금 영업량으로는 매달 고정비를 채우지 못합니다. 고정비·객단가를 먼저 손봐야 합니다.";
+    }
+
+    // 방당 하루 차이
+    if (Math.abs(diff) < 0.05) {
+      els.gapText.textContent = "방당 하루 차이 거의 없음 (딱 본전)";
+    } else if (diff > 0) {
+      els.gapText.textContent = "방당 하루 " + fmt1(diff) + "게임 여유";
+    } else {
+      els.gapText.textContent = "방당 하루 " + fmt1(Math.abs(diff)) + "게임 부족";
+    }
+
+    // 보조 문장
+    if (Math.abs(gamesPerDay) < 0.5) {
+      els.plNote.textContent = "하루 총 " + fmtInt(Math.abs(gamesPerDay)) + "게임 차이로 본전을 오갑니다.";
+    } else if (gamesPerDay > 0) {
+      els.plNote.textContent = "하루 총 " + fmt1(gamesPerDay) + "게임이 여유분입니다.";
+    } else {
+      els.plNote.textContent = "하루 총 " + fmt1(Math.abs(gamesPerDay)) + "게임만 더 돌면 본전입니다.";
+    }
+
+    // 하단 고정 요약
+    els.sCur.textContent = fmt1(curRS);
+    els.sBe.textContent = fmt1(beRS);
+    els.sPl.className = "sp " + (pl > 0 ? "pos" : (pl < 0 ? "neg" : ""));
+    els.sPl.innerHTML = wonText(pl) + ' <span class="arrow" aria-hidden="true">▲</span>';
+  }
+
+  // 입력 이벤트
+  roomsEl.addEventListener("input", function () { stripToDigits(roomsEl); calc(); });
+  gamesEl.addEventListener("input", function () { stripToDigits(gamesEl); calc(); });
+  ticketEl.addEventListener("input", function () { formatThousands(ticketEl); calc(); });
+  costEls.forEach(function (el) {
+    el.addEventListener("input", function () { stripToDigits(el); calc(); });
+  });
+
+  // 빈 칸 정리
+  roomsEl.addEventListener("blur", function () {
+    var v = num(roomsEl);
+    if (v < 1) roomsEl.value = "1";
+    if (v > 60) roomsEl.value = "60";
+    calc();
+  });
+  gamesEl.addEventListener("blur", function () {
+    var v = num(gamesEl);
+    if (v > 2000) gamesEl.value = "2000";
+    calc();
+  });
+  ticketEl.addEventListener("blur", function () {
+    var v = num(ticketEl);
+    if (v > 0) ticketEl.value = v.toLocaleString("ko-KR");
+    calc();
+  });
+
+  // −／＋ 버튼
+  document.querySelectorAll("[data-step]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var el = $(btn.getAttribute("data-step"));
+      var delta = parseInt(btn.getAttribute("data-delta"), 10);
+      var v = num(el) + delta;
+      if (el === roomsEl) v = Math.min(60, Math.max(1, v));
+      else v = Math.min(2000, Math.max(0, v));
+      el.value = String(v);
+      calc();
+    });
+  });
+
+  // 기본값 복원
+  $("resetBtn").addEventListener("click", function () {
+    roomsEl.value = DEFAULTS.rooms;
+    gamesEl.value = DEFAULTS.games;
+    ticketEl.value = DEFAULTS.ticket;
+    costEls[0].value = DEFAULTS.rent;
+    costEls[1].value = DEFAULTS.lease;
+    costEls[2].value = DEFAULTS.labor;
+    costEls[3].value = DEFAULTS.etc;
+    calc();
+  });
+
+  // 숫자 복사
+  els.copyBtn.addEventListener("click", function () {
+    if (!state.valid) return;
+    var text = "룸수 " + state.rooms + "룸 / 하루 " + state.games + "게임(현재 R/S " + fmt1(state.curRS) + ") / 월 고정비 " +
+      monthText(state.fixedMan) + " → 본전 R/S " + fmt1(state.beRS) + ", 월 " + wonPlain(state.pl) +
+      " 나왔는데 상담 문의드립니다.";
+
+    function done(ok) {
+      var original = "내 입력 숫자 복사하기";
+      els.copyBtn.textContent = ok ? "복사했습니다 — 카톡에 붙여 넣으세요" : "복사가 안 되면 길게 눌러 직접 복사해 주세요";
+      els.copyBtn.classList.add("done");
+      if (ok) { els._text = text; }
+      setTimeout(function () {
+        els.copyBtn.textContent = original;
+        els.copyBtn.classList.remove("done");
+      }, 2400);
+    }
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { done(true); }, function () { fallback(); });
+    } else {
+      fallback();
+    }
+
+    function fallback() {
+      try {
+        var ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.top = "-1000px";
+        document.body.appendChild(ta);
+        ta.select();
+        var ok = document.execCommand("copy");
+        document.body.removeChild(ta);
+        done(ok);
+      } catch (e) { done(false); }
+    }
+  });
+
+  // 하단 고정 요약 표시
+  var resultEl = $("result");
+  function updateSticky() {
+    var r = resultEl.getBoundingClientRect();
+    var h = window.innerHeight || 800;
+    var comfortablyVisible = r.bottom > 0 && r.top < h;
+    var show = !comfortablyVisible && window.scrollY > 260;
+    if (show !== els.sticky.classList.contains("show")) {
+      els.sticky.classList.toggle("show", show);
+    }
+  }
+  window.addEventListener("scroll", updateSticky, { passive: true });
+  window.addEventListener("resize", updateSticky);
+  updateSticky();
+  $("stickyBtn").addEventListener("click", function () {
+    resultEl.scrollIntoView({ behavior: "smooth", block: "center" });
+  });
+
+  calc();
+})();
+</script>
+</body>
+</html>
