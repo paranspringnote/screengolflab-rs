@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>우리 매장 본전 R/S 판정기</title>
-<meta name="description" content="하루에 몇 게임을 돌려야 본전인지 1분 만에 판정합니다. 룸 수·평균 이용 요금(부가세 포함)·하루 총 게임 수·월 고정비만 넣으면 내 매장 본전 R/S와 월 예상 손익이 바로 나옵니다.">
+<meta name="description" content="하루에 몇 게임을 돌려야 본전인지 1분 만에 판정합니다. 룸 수·평균 이용 요금(부가세 포함)·하루 총 게임 수·월 비용만 넣으면 내 매장 본전 R/S와 월 예상 손익이 바로 나옵니다.">
 <meta name="theme-color" content="#0E3A2A">
 <meta property="og:type" content="website">
 <meta property="og:title" content="우리 매장 본전 R/S 판정기">
 <meta property="og:site_name" content="스크린골프연구소">
-<meta property="og:description" content="룸 수·평균 이용 요금(부가세 포함)·하루 총 게임 수·월 고정비만 넣으면, 내 매장 본전 R/S와 월 예상 손익이 1분 만에 나옵니다. 부가세 10% 자동 제외, 유지보수비/R캐시비 자동 반영.">
+<meta property="og:description" content="룸 수·평균 이용 요금(부가세 포함)·하루 총 게임 수·월 비용만 넣으면, 내 매장 본전 R/S와 월 예상 손익이 1분 만에 나옵니다. 부가세 10% 자동 제외, 유지보수비/R캐시비 자동 반영.">
 <meta property="og:locale" content="ko_KR">
 <meta name="twitter:card" content="summary">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230E3A2A'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23F3EEE2' font-family='sans-serif' font-weight='bold'%3ERS%3C/text%3E%3C/svg%3E">
@@ -99,7 +99,8 @@
   .live .live-sub{color:#4A5F53;font-size:12px}
   .live-hint{margin:6px 0 0;font-size:11.5px;line-height:1.45;color:#6B7A6F}
 
-  .total{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px;padding:12px 2px 13px;border-top:1.5px dashed #D9D0BC;font-size:13px;color:var(--ink-soft)}
+  .total{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px;padding:12px 2px 13px;border-top:1.5px dashed #D9D0BC;font-size:13px;line-height:1.4;color:var(--ink-soft)}
+  .total > span{min-width:0}
   .total b{font-size:18px;font-weight:800;color:var(--green-deep);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
 
   /* 결과 카드 */
@@ -111,6 +112,7 @@
   .badge.mid{color:var(--amber);background:rgba(244,200,122,.12);border-color:rgba(244,200,122,.30)}
   .badge.good{color:var(--mint);background:rgba(143,224,182,.12);border-color:rgba(143,224,182,.30)}
   .badge.bad{color:var(--coral);background:rgba(255,168,148,.13);border-color:rgba(255,168,148,.32)}
+  .badge.wait{color:rgba(243,238,226,.82);background:rgba(243,238,226,.10);border-color:rgba(243,238,226,.26)}
   .verdict{margin:10px 0 16px;font-size:13px;line-height:1.62;color:rgba(243,238,226,.78);letter-spacing:-.01em}
 
   .cmp{display:grid;grid-template-columns:1fr 1px 1fr;gap:10px;align-items:center}
@@ -207,7 +209,7 @@
   <p class="eyebrow">운영 사장님용 · 1분 판정</p>
   <h1>우리 매장 <mark>본전 R/S</mark><br>판정기</h1>
   <p class="lead">하루에 몇 게임을 돌려야 본전인지를 1분만에 판정해 드립니다.</p>
-  <p class="example">예시) 150평, 8룸 매장, 하루 48게임(R/S 6.0), 게임비 평균 2만 원, 월 고정비 2,500만 원 → <b>본전 R/S = <span id="exBeRS">5.6</span></b></p>
+  <p class="example">예시) 150평, 8룸 매장, 하루 48게임(R/S 6.0), 게임비 평균 2만 원, 순수 고정비 2,207만 원 + 유지보수비 293만 원 → <b>본전 R/S = <span id="exBeRS">5.6</span></b></p>
 </header>
 
 <main>
@@ -216,7 +218,7 @@
     <div class="sec-head">
       <span class="sec-num">01</span>
       <h2 class="sec-title" id="s1">기본 정보 입력</h2>
-      <button type="button" class="sec-reset" id="resetBtn">기본값</button>
+      <button type="button" class="sec-reset" id="resetBtn">초기화(0)</button>
     </div>
 
     <div class="row">
@@ -226,7 +228,7 @@
       </div>
       <div class="step">
         <button type="button" data-step="rooms" data-delta="-1" aria-label="룸 수 줄이기">−</button>
-        <input id="rooms" type="text" inputmode="numeric" value="8" aria-label="룸 수" autocomplete="off">
+        <input id="rooms" type="text" inputmode="numeric" value="0" aria-label="룸 수" autocomplete="off">
         <button type="button" data-step="rooms" data-delta="1" aria-label="룸 수 늘리기">＋</button>
       </div>
     </div>
@@ -237,7 +239,7 @@
         <span class="row-help">게임 한 판에 실제로 결제되는 금액</span>
       </div>
       <div class="money">
-        <input id="ticket" type="text" inputmode="numeric" value="20,000" aria-label="평균 이용 요금 부가세 포함 (원)" autocomplete="off">
+        <input id="ticket" type="text" inputmode="numeric" value="0" aria-label="평균 이용 요금 부가세 포함 (원)" autocomplete="off">
         <span class="unit">원</span>
       </div>
     </div>
@@ -249,7 +251,7 @@
       </div>
       <div class="step">
         <button type="button" data-step="games" data-delta="-1" aria-label="하루 총 게임 수 줄이기">−</button>
-        <input id="games" type="text" inputmode="numeric" value="48" aria-label="하루 총 게임 수" autocomplete="off">
+        <input id="games" type="text" inputmode="numeric" value="0" aria-label="하루 총 게임 수" autocomplete="off">
         <button type="button" data-step="games" data-delta="1" aria-label="하루 총 게임 수 늘리기">＋</button>
       </div>
     </div>
@@ -257,8 +259,8 @@
     <div class="live">
       <div class="live-line">
         <span class="live-k">R/S 자동 환산</span>
-        <b id="liveRS">6.0</b>
-        <span class="live-sub" id="liveCalc">(48게임 ÷ 8룸)</span>
+        <b id="liveRS">–</b>
+        <span class="live-sub" id="liveCalc">(0게임 ÷ 0룸)</span>
       </div>
       <p class="live-hint">* 숫자를 입력하면 자동 계산</p>
     </div>
@@ -273,7 +275,7 @@
     <div class="row">
       <div class="row-main"><label class="row-label" for="rent">임대료</label></div>
       <div class="money">
-        <input id="rent" type="text" inputmode="numeric" value="1000" aria-label="월 임대료 (만 원)" autocomplete="off">
+        <input id="rent" type="text" inputmode="numeric" value="0" aria-label="월 임대료 (만 원)" autocomplete="off">
         <span class="unit">만 원</span>
       </div>
     </div>
@@ -284,7 +286,7 @@
         <span class="row-help">사장님 인건비를 넣어도 됩니다</span>
       </div>
       <div class="money">
-        <input id="labor" type="text" inputmode="numeric" value="600" aria-label="월 인건비 (만 원)" autocomplete="off">
+        <input id="labor" type="text" inputmode="numeric" value="0" aria-label="월 인건비 (만 원)" autocomplete="off">
         <span class="unit">만 원</span>
       </div>
     </div>
@@ -295,7 +297,7 @@
         <span class="row-help">전기료 등</span>
       </div>
       <div class="money">
-        <input id="mgmt" type="text" inputmode="numeric" value="250" aria-label="월 관리비 (만 원)" autocomplete="off">
+        <input id="mgmt" type="text" inputmode="numeric" value="0" aria-label="월 관리비 (만 원)" autocomplete="off">
         <span class="unit">만 원</span>
       </div>
     </div>
@@ -303,7 +305,7 @@
     <div class="row">
       <div class="row-main"><label class="row-label" for="lease">리스비</label></div>
       <div class="money">
-        <input id="lease" type="text" inputmode="numeric" value="150" aria-label="월 리스비 (만 원)" autocomplete="off">
+        <input id="lease" type="text" inputmode="numeric" value="0" aria-label="월 리스비 (만 원)" autocomplete="off">
         <span class="unit">만 원</span>
       </div>
     </div>
@@ -314,7 +316,7 @@
         <span class="row-help">하루 총 게임 수 × 30.5일 × 2,000원 자동 계산</span>
       </div>
       <div class="auto" role="textbox" aria-readonly="true" aria-labelledby="maintLabel">
-        <span class="auto-val" id="maintVal">293만 원</span>
+        <span class="auto-val" id="maintVal">0원</span>
         <span class="auto-tag">자동</span>
       </div>
     </div>
@@ -325,42 +327,42 @@
         <span class="row-help">통신, 소모품 비 등</span>
       </div>
       <div class="money">
-        <input id="misc" type="text" inputmode="numeric" value="207" aria-label="월 기타 비용 (만 원)" autocomplete="off">
+        <input id="misc" type="text" inputmode="numeric" value="0" aria-label="월 기타 비용 (만 원)" autocomplete="off">
         <span class="unit">만 원</span>
       </div>
     </div>
 
     <div class="total">
-      <span>월 고정비 합계</span>
-      <b id="totalCost">2,500만 원</b>
+      <span>월 비용 합계 (유지보수비 포함)</span>
+      <b id="totalCost">0원</b>
     </div>
   </section>
 
   <section class="result" id="result" aria-labelledby="resultLabel">
     <h2 id="resultLabel" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">판정 결과</h2>
-    <div class="badge mid" id="badge"><span class="dot"></span><span id="badgeText">아슬아슬 본전 구간</span></div>
-    <p class="verdict" id="verdict">본전 근처입니다. 게임이 조금만 밀리면 적자로 넘어갑니다.</p>
+    <div class="badge wait" id="badge"><span class="dot"></span><span id="badgeText">입력 대기</span></div>
+    <p class="verdict" id="verdict">위 기본 정보와 월 비용을 입력하시면 본전 R/S가 바로 계산됩니다.</p>
 
     <div class="cmp">
       <div class="cmp-col">
         <span class="cmp-label">현재 R/S</span>
-        <span class="cmp-value" id="curRS">6.0</span>
-        <span class="cmp-sub" id="curSub">하루 48게임 ÷ 8룸</span>
+        <span class="cmp-value" id="curRS">–</span>
+        <span class="cmp-sub" id="curSub">하루 0게임 ÷ 0룸</span>
       </div>
       <div class="cmp-sep" aria-hidden="true"></div>
       <div class="cmp-col">
         <span class="cmp-label">내 매장 본전 R/S</span>
-        <span class="cmp-value be" id="beRS">5.6</span>
+        <span class="cmp-value be" id="beRS">–</span>
         <span class="cmp-sub">여기서부터 남는 장사</span>
       </div>
     </div>
 
-    <div class="gap" id="gapText">방당 하루 0.4게임 여유</div>
+    <div class="gap" id="gapText">입력하면 바로 계산됩니다</div>
 
     <div class="pl">
       <div class="pl-label">월 예상 손익</div>
-      <div class="pl-value pos" id="plValue" aria-live="polite"><span class="approx">약</span>+162만 원</div>
-      <div class="pl-note" id="plNote">하루 총 3.3게임이 여유분입니다.</div>
+      <div class="pl-value zero" id="plValue" aria-live="polite">–</div>
+      <div class="pl-note" id="plNote">룸 수·이용 요금·게임 수·월 비용을 넣는 즉시 판정됩니다.</div>
     </div>
   </section>
 
@@ -373,21 +375,21 @@
 
     <div class="basis-group">
       <h3>게임 한 판 기준</h3>
-      <div class="kv"><span class="k">평균 이용 요금(부가세 포함)</span><b id="bTicket">20,000원</b></div>
-      <div class="kv"><span class="k">순수 객단가<small>이용 요금 ÷ 1.1 (부가세 10% 제외)</small></span><b id="bSupply">18,182원</b></div>
+      <div class="kv"><span class="k">평균 이용 요금(부가세 포함)</span><b id="bTicket">–</b></div>
+      <div class="kv"><span class="k">순수 객단가<small>이용 요금 ÷ 1.1 (부가세 10% 제외)</small></span><b id="bSupply">–</b></div>
       <div class="kv"><span class="k">유지보수비/R캐시비<small>게임당 약 2,000원 차감</small></span><b id="bRcache">−2,000원</b></div>
-      <div class="kv sum"><span class="k">게임당 순수 기여이익<small>순수 객단가 − 2,000원</small></span><b id="bContrib">16,182원</b></div>
+      <div class="kv sum"><span class="k">게임당 순수 기여이익<small>순수 객단가 − 2,000원</small></span><b id="bContrib">–</b></div>
     </div>
 
     <div class="basis-group">
       <h3>한 달 기준 (30.5일)</h3>
-      <div class="kv"><span class="k">월 게임 수<small>하루 게임 수 × 30.5일</small></span><b id="bMonthGames">1,464게임</b></div>
-      <div class="kv"><span class="k">월 순수 매출<small>순수 객단가 × 월 게임 수</small></span><b id="bSales">26,618,182원</b></div>
-      <div class="kv"><span class="k">월 유지보수비/R캐시비<small>2,000원 × 48게임 × 30.5일</small></span><b id="bMaint">2,928,000원</b></div>
-      <div class="kv"><span class="k">월 순수 고정비<small>임대료·인건비·관리비·리스비·기타</small></span><b id="bFixed">22,070,000원</b></div>
-      <div class="kv"><span class="k">월 고정비 총합계<small>월 순수 고정비 + 유지보수비/R캐시비</small></span><b id="bTotal">24,998,000원</b></div>
-      <div class="kv sum"><span class="k">월 본전 게임 수<small>월 순수 고정비 ÷ 게임당 순수 기여이익</small></span><b id="bBeMonth">1,364게임</b></div>
-      <div class="kv sum"><span class="k">본전 R/S<small>본전 게임 수 ÷ 30.5일 ÷ 8룸</small></span><b id="bBeRS">5.6</b></div>
+      <div class="kv"><span class="k">월 게임 수<small>하루 게임 수 × 30.5일</small></span><b id="bMonthGames">0게임</b></div>
+      <div class="kv"><span class="k">월 순수 매출<small>순수 객단가 × 월 게임 수</small></span><b id="bSales">–</b></div>
+      <div class="kv"><span class="k">월 유지보수비/R캐시비<small>2,000원 × 하루 게임 수 × 30.5일</small></span><b id="bMaint">0원</b></div>
+      <div class="kv"><span class="k">월 순수 고정비<small>임대료·인건비·관리비·리스비·기타 (유지보수비 제외)</small></span><b id="bFixed">0원</b></div>
+      <div class="kv"><span class="k">월 비용 합계 (유지보수비 포함)<small>월 순수 고정비 + 유지보수비/R캐시비</small></span><b id="bTotal">0원</b></div>
+      <div class="kv sum"><span class="k">월 본전 게임 수<small>월 순수 고정비 ÷ 게임당 순수 기여이익</small></span><b id="bBeMonth">–</b></div>
+      <div class="kv sum"><span class="k">본전 R/S<small>본전 게임 수 ÷ 30.5일 ÷ 룸 수</small></span><b id="bBeRS">–</b></div>
     </div>
   </section>
 
@@ -401,6 +403,7 @@
 
   <p class="foot">※ 평균 이용 요금은 부가세 포함 금액으로 입력받아, 부가세 10%를 자동으로 제외한 공급가액으로 계산합니다.</p>
   <p class="foot">※ 유지보수비/R캐시비는 게임당 약 2,000원으로 보고, 하루 총 게임 수 × 30.5일만큼 자동 반영합니다.</p>
+  <p class="foot">※ 카드 수수료(매출의 약 1~2%)는 계산에서 제외되어 있습니다.</p>
   <p class="foot">※ 한 달 영업일수는 30.5일로 계산합니다.</p>
   <p class="foot">※ 본 계산은 매장 조건에 따라 달라지는 참고용 추정치이며, 실제 임대 조건·리스 구조·상권·전기료에 따라 손익은 달라집니다.</p>
   <p class="foot">※ 입력한 숫자는 서버로 보내지 않고 브라우저 안에서만 계산합니다.</p>
@@ -413,8 +416,8 @@
 
 <div class="sticky" id="sticky">
   <button type="button" id="stickyBtn" aria-label="판정 결과로 이동">
-    <span class="sn">현재 <b id="sCur">6.0</b> · 본전 <b id="sBe">5.6</b></span>
-    <span class="sp pos" id="sPl">약 +162만 원 <span class="arrow" aria-hidden="true">▲</span></span>
+    <span class="sn">현재 <b id="sCur">–</b> · 본전 <b id="sBe">–</b></span>
+    <span class="sp" id="sPl">–</span>
   </button>
 </div>
 
@@ -434,7 +437,7 @@
   var RCACHE = 2000;        // 게임당 유지보수비/R캐시비 (원)
   var VAT = 1.1;            // 부가세 10% 포함 -> 공급가액
 
-  var DEFAULTS = { rooms: "8", ticket: "20,000", games: "48", rent: "1000", labor: "600", mgmt: "250", lease: "150", misc: "207" };
+  var DEFAULTS = { rooms: "0", ticket: "0", games: "0", rent: "0", labor: "0", mgmt: "0", lease: "0", misc: "0" };
 
   var $ = function (id) { return document.getElementById(id); };
   var roomsEl = $("rooms"), gamesEl = $("games"), ticketEl = $("ticket");
@@ -510,7 +513,7 @@
     return sign + body;
   }
 
-  function manwon(won) { return fmtInt(won / 10000) + "만 원"; }
+  function manwon(won) { return won >= 10000 ? fmtInt(won / 10000) + "만 원" : fmtInt(won) + "원"; }
   function won(n) { return fmtInt(n) + "원"; }
 
   function setBadge(kind, text) {
@@ -541,7 +544,7 @@
     var supply = ticket / VAT;
     var contrib = supply - RCACHE;
 
-    // 월 고정비 표시 (6개 항목: 5개 입력 + 유지보수비 자동)
+    // 월 비용 표시 (6개 항목: 5개 입력 + 유지보수비 자동)
     els.maintVal.textContent = manwon(maintWon);
     els.totalCost.textContent = manwon(totalWon);
     els.bTicket.textContent = ticket > 0 ? won(ticket) : "–";
@@ -553,13 +556,9 @@
 
     var curRS = rooms > 0 ? games / rooms : NaN;
     els.liveRS.textContent = rooms > 0 ? fmt1(curRS) : "–";
-    els.liveCalc.textContent = rooms > 0
-      ? "(" + fmtInt(games) + "게임 ÷ " + fmtInt(rooms) + "룸)"
-      : "룸 수를 입력해 주세요";
+    els.liveCalc.textContent = "(" + fmtInt(games) + "게임 ÷ " + fmtInt(rooms) + "룸)";
     els.curRS.textContent = rooms > 0 ? fmt1(curRS) : "–";
-    els.curSub.textContent = rooms > 0
-      ? "하루 " + fmtInt(games) + "게임 ÷ " + fmtInt(rooms) + "룸"
-      : "룸 수를 입력해 주세요";
+    els.curSub.textContent = "하루 " + fmtInt(games) + "게임 ÷ " + fmtInt(rooms) + "룸";
     els.sCur.textContent = rooms > 0 ? fmt1(curRS) : "–";
 
     state.rooms = rooms;
@@ -570,23 +569,39 @@
     state.totalWon = totalWon;
     state.curRS = curRS;
 
-    // 계산 불가 방어
-    if (ticket <= 0 || contrib <= 0 || rooms <= 0) {
+    // 입력 대기 (초기 0 상태, 또는 판정에 필요한 값이 덜 채워진 상태)
+    var hasBase = rooms > 0 && games > 0 && ticket > 0 && fixedPureWon > 0;
+    if (!hasBase) {
       state.valid = false;
-      var why;
-      if (rooms <= 0) {
-        why = "룸 수를 1룸 이상 입력해 주세요.";
-      } else if (ticket <= 0) {
-        why = "평균 이용 요금을 입력해 주세요.";
-      } else {
-        why = "평균 이용 요금에서 부가세 10%를 뺀 금액이 게임당 유지보수비/R캐시비 2,000원보다 낮습니다. 이용 요금을 다시 확인해 주세요.";
-      }
+      state.beRS = NaN;
+      state.pl = 0;
+      state.diff = 0;
+      setBadge("wait", "입력 대기");
+      els.verdict.textContent = "위 기본 정보와 월 비용을 입력하시면 본전 R/S가 바로 계산됩니다.";
+      els.beRS.textContent = "–";
+      els.gapText.textContent = "입력하면 바로 계산됩니다";
+      els.plValue.className = "pl-value zero";
+      els.plValue.innerHTML = "–";
+      els.plNote.textContent = "룸 수·이용 요금·게임 수·월 비용을 넣는 즉시 판정됩니다.";
+      els.bContrib.textContent = contrib > 0 ? won(contrib) : "–";
+      els.bSales.textContent = hasBase ? won(supply * games * DAYS) : "–";
+      els.bBeMonth.textContent = "–";
+      els.bBeRS.textContent = "–";
+      els.sBe.textContent = "–";
+      els.sPl.textContent = "–";
+      els.sPl.className = "sp";
+      return;
+    }
+
+    // 이용 요금이 너무 낮아 계산할 수 없는 경우
+    if (contrib <= 0) {
+      state.valid = false;
       setBadge("bad", "계산할 수 없음");
-      els.verdict.textContent = why;
+      els.verdict.textContent = "평균 이용 요금에서 부가세 10%를 뺀 금액이 게임당 유지보수비/R캐시비 2,000원보다 낮습니다. 이용 요금을 다시 확인해 주세요.";
       els.beRS.textContent = "–";
       els.gapText.textContent = "금액을 확인해 주세요";
       els.plValue.className = "pl-value zero";
-      els.plValue.innerHTML = '<span class="approx">약</span>–';
+      els.plValue.innerHTML = "–";
       els.plNote.textContent = "순수 객단가가 2,000원보다 커야 본전 R/S를 계산할 수 있습니다.";
       els.bContrib.textContent = "–";
       els.bSales.textContent = "–";
@@ -622,13 +637,13 @@
     // 판정 배지
     if (diff >= 0.5) {
       setBadge("good", "여유 구간");
-      els.verdict.textContent = "지금 영업량이면 월 고정비를 넘고도 남습니다. 다만 리스 종료·재투자 시점은 따로 봐야 합니다.";
+      els.verdict.textContent = "지금 영업량이면 월 비용을 넘고도 남습니다. 다만 리스 종료·재투자 시점은 따로 봐야 합니다.";
     } else if (diff >= -0.3) {
       setBadge("mid", "아슬아슬 본전 구간");
       els.verdict.textContent = "본전 근처입니다. 게임이 조금만 밀리면 적자로 넘어갑니다.";
     } else {
       setBadge("bad", "적자 경고 구간");
-      els.verdict.textContent = "지금 영업량으로는 매달 고정비를 채우지 못합니다. 고정비·객단가를 먼저 손봐야 합니다.";
+      els.verdict.textContent = "지금 영업량으로는 매달 비용을 채우지 못합니다. 비용·객단가를 먼저 손봐야 합니다.";
     }
 
     // 방당 하루 차이
@@ -666,7 +681,6 @@
   // 빈 칸 정리
   roomsEl.addEventListener("blur", function () {
     var v = num(roomsEl);
-    if (v < 1) roomsEl.value = "1";
     if (v > 60) roomsEl.value = "60";
     calc();
   });
@@ -687,14 +701,14 @@
       var el = $(btn.getAttribute("data-step"));
       var delta = parseInt(btn.getAttribute("data-delta"), 10);
       var v = num(el) + delta;
-      if (el === roomsEl) v = Math.min(60, Math.max(1, v));
+      if (el === roomsEl) v = Math.min(60, Math.max(0, v));
       else v = Math.min(2000, Math.max(0, v));
       el.value = String(v);
       calc();
     });
   });
 
-  // 기본값 복원
+  // 초기화(0)
   $("resetBtn").addEventListener("click", function () {
     roomsEl.value = DEFAULTS.rooms;
     gamesEl.value = DEFAULTS.games;
@@ -725,7 +739,7 @@
     resultEl.scrollIntoView({ behavior: "smooth", block: "center" });
   });
 
-  // 예시 문구의 본전 R/S는 실제 공식으로 계산해 넣는다 (예시 고정값: 8룸·48게임·2만 원·순수 고정비 2,207만 원 = 총 2,500만 원)
+  // 예시 문구의 본전 R/S는 실제 공식으로 계산해 넣는다 (예시 고정값: 8룸·48게임·2만 원·순수 고정비 2,207만 원 → 월 비용 합계 2,500만 원)
   (function () {
     var v = beRSOf(20000, 48, 8, 2207 * 10000);
     els.exBeRS.textContent = isFinite(v) ? fmt1(v) : "5.6";
