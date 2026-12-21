@@ -155,6 +155,17 @@
   .copy-hint:empty{display:none}
   .copy-hint b{color:#fff;font-weight:800}
   .copy-go{display:inline-block;margin-left:2px;color:var(--amber);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+  .copy-manual{margin-top:9px;padding:10px 11px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(244,200,122,.45)}
+  .copy-manual[hidden]{display:none}
+  .copy-manual-label{display:block;margin:0 0 6px;font-size:11.5px;font-weight:700;color:var(--amber);letter-spacing:-.01em}
+  .copy-manual-input{display:block;width:100%;min-height:54px;padding:8px 9px;border:1px solid rgba(243,238,226,.3);border-radius:8px;background:rgba(255,252,244,.98);color:var(--ink);font:inherit;font-size:13px;line-height:1.45;resize:none;-webkit-user-select:text;user-select:text}
+  .copy-manual-input:focus{outline:2px solid var(--amber);outline-offset:1px}
+  .debug-panel{margin:18px 0 0;padding:12px 14px;border:1px dashed #8A7F68;border-radius:12px;background:#FFFCF4;font-size:11.5px;line-height:1.5;color:var(--ink-soft)}
+  .debug-panel[hidden]{display:none}
+  .debug-panel h3{margin:0 0 6px;font-size:12px;font-weight:800;color:var(--green-deep)}
+  .debug-panel pre{margin:6px 0 8px;padding:8px;border-radius:8px;background:#F3EEE2;color:var(--ink);font-size:11px;overflow:auto;max-height:180px;white-space:pre-wrap;word-break:break-all}
+  .debug-actions{display:flex;gap:8px;flex-wrap:wrap}
+  .debug-actions button{padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--green-deep);font-size:11px;font-weight:700;cursor:pointer}
 
   /* 계산 근거 (기본 노출) */
   .basis{margin:14px 0 0;padding:16px 16px 10px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
@@ -397,6 +408,10 @@
         <span class="ico" aria-hidden="true">📋</span><span id="copyBtnLabel">카톡 상담용 한 줄 복사</span>
       </button>
       <p class="copy-hint" id="copyHint" role="status" aria-live="polite"></p>
+      <div class="copy-manual" id="copyManual" hidden>
+        <label class="copy-manual-label" for="copyManualInput">자동 복사가 막힌 환경입니다. 아래 칸을 길게 눌러 복사해 주세요.</label>
+        <textarea id="copyManualInput" class="copy-manual-input" rows="2" readonly aria-label="수동 복사용 문구"></textarea>
+      </div>
     </div>
   </section>
 
@@ -434,7 +449,7 @@
       <li><span class="num" aria-hidden="true">1</span><span>위 판정 카드에서 <b>카톡 상담용 한 줄 복사</b></span></li>
       <li><span class="num" aria-hidden="true">2</span><span>아래 <b>카톡 채널로 상담하기</b>를 눌러 그대로 붙여넣기</span></li>
     </ol>
-    <a class="btn btn-kakao" href="https://pf.kakao.com/_UHveX/chat" target="_blank" rel="noopener noreferrer">
+    <a class="btn btn-kakao" id="kakaoBtn" href="https://pf.kakao.com/_UHveX/chat" target="_blank" rel="noopener noreferrer">
       <span class="ico" aria-hidden="true">💬</span>카톡 채널로 상담하기
     </a>
   </section>
@@ -450,6 +465,16 @@
     <span>스크린골프연구소 · 운영·양도양수·리스·창업 상담</span>
     <span>문의는 위 카톡 채널로</span>
   </footer>
+
+  <aside class="debug-panel" id="debugPanel" hidden aria-label="이벤트 로그 확인">
+    <h3>로그 점검 모드 (?debug=1)</h3>
+    <div id="debugMeta"></div>
+    <pre id="debugOut"></pre>
+    <div class="debug-actions">
+      <button type="button" id="debugCopyBtn">로그 JSON 복사</button>
+      <button type="button" id="debugClearBtn">로컬 로그 비우기</button>
+    </div>
+  </aside>
 </main>
 
 <div class="sticky" id="sticky">
@@ -474,6 +499,10 @@
   var DAYS = 30.5;          // 한 달 영업일수 가정
   var RCACHE = 2000;        // 게임당 유지보수비/R캐시비 (원)
   var VAT = 1.1;            // 부가세 10% 포함 -> 공급가액
+  var SRC_STORAGE_KEY = "screengolflab_rs_src_v1";
+  var LOG_STORAGE_KEY = "screengolflab_rs_events_v1";
+  var LOG_MAX_EVENTS = 200;
+  var LOG_ENDPOINT = "";    // 선택: 추후 수집 URL(Apps Script 등) 지정 시 sendBeacon/fetch 전송 (기본 비활성)
 
   var DEFAULTS = { rooms: "0", ticket: "0", games: "0", rent: "0", labor: "0", mgmt: "0", lease: "0", misc: "0" };
 
@@ -491,7 +520,154 @@
     bTotal: $("bTotal"), bBeMonth: $("bBeMonth"), bBeRS: $("bBeRS"), exBeRS: $("exBeRS"),
     sCur: $("sCur"), sBe: $("sBe"), sPl: $("sPl"), sticky: $("sticky"),
     copyBox: $("copyBox"), copyPreview: $("copyPreview"), copyBtn: $("copyBtn"),
-    copyBtnLabel: $("copyBtnLabel"), copyHint: $("copyHint"), ctaSteps: $("ctaSteps")
+    copyBtnLabel: $("copyBtnLabel"), copyHint: $("copyHint"),
+    copyManual: $("copyManual"), copyManualInput: $("copyManualInput"),
+    ctaSteps: $("ctaSteps"), kakaoBtn: $("kakaoBtn"),
+    debugPanel: $("debugPanel"), debugMeta: $("debugMeta"), debugOut: $("debugOut"),
+    debugCopyBtn: $("debugCopyBtn"), debugClearBtn: $("debugClearBtn")
+  };
+
+  // ── ① 유입 코드(?src=) 파싱 및 인앱 브라우저 감지 ────────────
+  function sanitizeSrc(raw) {
+    if (raw == null) return "";
+    var s = String(raw).trim();
+    try { s = decodeURIComponent(s); } catch (e) { /* already decoded */ }
+    s = s.replace(/[^A-Za-z0-9가-힣._-]/g, "").slice(0, 24);
+    return s;
+  }
+
+  function readQueryParam(name) {
+    try {
+      if (window.URLSearchParams) {
+        return new URLSearchParams(window.location.search).get(name) || "";
+      }
+      var m = window.location.search.match(new RegExp("[?&]" + name + "=([^&]+)"));
+      return m ? m[1] : "";
+    } catch (e) { return ""; }
+  }
+
+  function resolveTrafficSource() {
+    var fromQuery = sanitizeSrc(readQueryParam("src")) || sanitizeSrc(readQueryParam("utm_source"));
+    if (fromQuery) {
+      try { window.sessionStorage.setItem(SRC_STORAGE_KEY, fromQuery); } catch (e) { /* noop */ }
+      return fromQuery;
+    }
+    try {
+      return sanitizeSrc(window.sessionStorage.getItem(SRC_STORAGE_KEY) || "");
+    } catch (e) {
+      return "";
+    }
+  }
+
+  var TRAFFIC_SRC = resolveTrafficSource();
+  var DEBUG_MODE = readQueryParam("debug") === "1";
+
+  var UA = navigator.userAgent || "";
+  var INAPP_MATCH = UA.match(/KAKAOTALK|Instagram|FBAN|FBAV|FB_IAB|\bLine\/|NAVER|DaumApps|BAND|Everytime|Threads|;\s*wv\)/i);
+  var IS_INAPP = !!INAPP_MATCH;
+  var INAPP_NAME = INAPP_MATCH
+    ? INAPP_MATCH[0].replace(/[^A-Za-z0-9]/g, "").toLowerCase()
+    : "browser";
+
+  // ── ③ 경량 클릭/복사 로깅 (외부 요청 0 · 입력 숫자 미저장) ────
+  var memoryEvents = [];
+  window.__rsEvents = memoryEvents;
+
+  function loadStoredEvents() {
+    try {
+      var raw = window.localStorage.getItem(LOG_STORAGE_KEY);
+      var parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
+    } catch (e) { return []; }
+  }
+
+  function saveStoredEvents(list) {
+    try {
+      window.localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(list.slice(-LOG_MAX_EVENTS)));
+    } catch (e) { /* private mode / quota */ }
+  }
+
+  function summarizeEvents(list) {
+    var counts = {};
+    var bySrc = {};
+    for (var i = 0; i < list.length; i++) {
+      var ev = list[i];
+      var key = ev.event || "unknown";
+      counts[key] = (counts[key] || 0) + 1;
+      var sKey = ev.src || "(none)";
+      bySrc[sKey] = (bySrc[sKey] || 0) + 1;
+    }
+    return { total: list.length, counts: counts, bySrc: bySrc, latest: list.slice(-10) };
+  }
+
+  function renderDebugPanel() {
+    if (!DEBUG_MODE || !els.debugPanel) return;
+    els.debugPanel.hidden = false;
+    var all = loadStoredEvents();
+    var sum = summarizeEvents(all.length ? all : memoryEvents);
+    els.debugMeta.textContent =
+      "src=" + (TRAFFIC_SRC || "(없음)") + " · env=" + INAPP_NAME +
+      " · endpoint=" + (LOG_ENDPOINT ? "configured" : "off(local)");
+    els.debugOut.textContent = JSON.stringify(sum, null, 2);
+  }
+
+  function trackEvent(eventName, detail) {
+    var payload = {
+      event: eventName,
+      ts: new Date().toISOString(),
+      src: TRAFFIC_SRC || "",
+      inapp: INAPP_NAME
+    };
+    if (detail && typeof detail === "object") {
+      payload.detail = detail;
+    }
+    memoryEvents.push(payload);
+    if (memoryEvents.length > LOG_MAX_EVENTS) memoryEvents.shift();
+
+    var stored = loadStoredEvents();
+    stored.push(payload);
+    saveStoredEvents(stored);
+
+    // 이미 GA4(gtag)가 붙어 있는 경우에만 자동 연동 (가짜 ID 생성 없음)
+    try {
+      if (typeof window.gtag === "function") {
+        window.gtag("event", eventName, {
+          traffic_src: payload.src || "none",
+          inapp_env: payload.inapp,
+          event_detail: detail ? JSON.stringify(detail) : ""
+        });
+      }
+    } catch (e) { /* noop */ }
+
+    // 추후 수집 엔드포인트가 설정된 경우에만 비차단 전송
+    if (LOG_ENDPOINT) {
+      try {
+        var body = JSON.stringify(payload);
+        if (navigator.sendBeacon) {
+          var blob = new Blob([body], { type: "text/plain;charset=UTF-8" });
+          navigator.sendBeacon(LOG_ENDPOINT, blob);
+        } else if (typeof window.fetch === "function") {
+          window.fetch(LOG_ENDPOINT, { method: "POST", body: body, keepalive: true, mode: "no-cors" }).catch(function () {});
+        }
+      } catch (e2) { /* noop */ }
+    }
+
+    if (DEBUG_MODE) renderDebugPanel();
+  }
+
+  window.rsLog = {
+    src: function () { return TRAFFIC_SRC; },
+    env: function () { return { isInApp: IS_INAPP, name: INAPP_NAME }; },
+    events: function () {
+      var stored = loadStoredEvents();
+      return stored.length ? stored : memoryEvents.slice();
+    },
+    summary: function () { return summarizeEvents(window.rsLog.events()); },
+    clear: function () {
+      memoryEvents.length = 0;
+      try { window.localStorage.removeItem(LOG_STORAGE_KEY); } catch (e) { /* noop */ }
+      if (DEBUG_MODE) renderDebugPanel();
+    }
   };
 
   function digits(str) {
@@ -575,19 +751,22 @@
   }
 
   function summaryText() {
-    return "제 매장(" + fmtInt(state.rooms) + "룸, 하루 " + fmtInt(state.games) + "게임) 본전 R/S는 " + fmt1(state.beRS) +
+    var base = "제 매장(" + fmtInt(state.rooms) + "룸, 하루 " + fmtInt(state.games) + "게임) 본전 R/S는 " + fmt1(state.beRS) +
       ", 현재 R/S는 " + fmt1(state.curRS) + "(월 약 " + plPlain(state.pl) + ")입니다. 상담 부탁드립니다.";
+    return TRAFFIC_SRC ? (base + " [유입:" + TRAFFIC_SRC + "]") : base;
   }
 
   function resetCopyFeedback() {
     els.copyBtn.className = "btn-copy";
     els.copyBtnLabel.textContent = COPY_LABEL;
     els.copyHint.textContent = "";
+    if (els.copyManual) els.copyManual.hidden = true;
   }
 
   function showCopy(text) {
     if (els.copyPreview.textContent !== text) {
       els.copyPreview.textContent = text;
+      if (els.copyManualInput) els.copyManualInput.value = text;
       if (lastCopiedText && lastCopiedText !== text) resetCopyFeedback();
     }
     els.copyBox.hidden = false;
@@ -600,54 +779,176 @@
     resetCopyFeedback();
   }
 
-  // 구형 브라우저·비보안 컨텍스트 폴백
-  function copyViaFallback(text) {
-    return new Promise(function (resolve, reject) {
-      try {
-        var ta = document.createElement("textarea");
-        ta.value = text;
-        ta.setAttribute("readonly", "");
-        ta.style.position = "fixed";
-        ta.style.top = "0";
-        ta.style.left = "-9999px";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.focus();
-        ta.select();
-        ta.setSelectionRange(0, text.length);
-        var ok = document.execCommand("copy");
-        document.body.removeChild(ta);
-        if (ok) resolve(); else reject(new Error("execCommand copy failed"));
-      } catch (e) { reject(e); }
-    });
+  function markCopySuccess(text, method) {
+    lastCopiedText = text;
+    if (els.copyManual) els.copyManual.hidden = true;
+    els.copyBtn.className = "btn-copy done";
+    els.copyBtnLabel.textContent = "복사됨 ✓";
+    els.copyHint.innerHTML = '복사됨! 아래 <b>카톡 채널로 상담하기</b> 버튼을 눌러 그대로 붙여넣으세요. <a class="copy-go" href="#cta" data-log="copy_hint_jump">상담 버튼으로 이동 ↓</a>';
+    if (copyTimer) clearTimeout(copyTimer);
+    copyTimer = setTimeout(function () {
+      els.copyBtn.className = "btn-copy";
+      els.copyBtnLabel.textContent = COPY_LABEL;
+    }, 2500);
+    trackEvent("copy_click", { method: method, ok: true });
   }
 
-  function copyText(text) {
-    if (navigator.clipboard && window.isSecureContext) {
-      return navigator.clipboard.writeText(text).catch(function () { return copyViaFallback(text); });
+  function showManualCopyFallback(text) {
+    els.copyBtn.className = "btn-copy";
+    els.copyBtnLabel.textContent = COPY_LABEL;
+    if (els.copyManual && els.copyManualInput) {
+      els.copyManualInput.value = text;
+      els.copyManual.hidden = false;
+      try { els.copyManualInput.focus({ preventScroll: true }); } catch (e) { try { els.copyManualInput.focus(); } catch (e2) { /* noop */ } }
+      try {
+        els.copyManualInput.select();
+        els.copyManualInput.setSelectionRange(0, text.length);
+      } catch (e3) { /* noop */ }
     }
-    return copyViaFallback(text);
+    els.copyHint.innerHTML = '자동 복사가 막힌 환경입니다. 위 칸을 <b>길게 눌러 복사</b>한 뒤 아래 <b>카톡 채널로 상담하기</b>에 붙여넣으세요. <a class="copy-go" href="#cta" data-log="copy_hint_jump">상담 버튼으로 이동 ↓</a>';
+    trackEvent("copy_click", { method: "fallback_ui", ok: false });
+  }
+
+  // ② 인앱 웹뷰·구형 브라우저 대응 동기 복사 폴백 (클릭 제스처 안에서 즉시 실행)
+  function tryExecCopySync(text) {
+    var ta = null;
+    var sel = null;
+    var prevRange = null;
+    try {
+      sel = window.getSelection ? window.getSelection() : null;
+      if (sel && sel.rangeCount > 0) prevRange = sel.getRangeAt(0);
+
+      ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("contenteditable", "true");
+      ta.readOnly = false;
+      ta.style.position = "fixed";
+      ta.style.top = "0";
+      ta.style.left = "0";
+      ta.style.width = "2em";
+      ta.style.height = "2em";
+      ta.style.padding = "0";
+      ta.style.border = "none";
+      ta.style.outline = "none";
+      ta.style.boxShadow = "none";
+      ta.style.background = "transparent";
+      ta.style.fontSize = "16px"; // iOS 자동 줌 방지
+      ta.style.opacity = "0.01";  // 완전 투명(0) 시 일부 인앱 웹뷰 복사 무시 방지
+      document.body.appendChild(ta);
+
+      try { ta.focus({ preventScroll: true }); } catch (fe) { ta.focus(); }
+      ta.select();
+      if (typeof ta.setSelectionRange === "function") {
+        ta.setSelectionRange(0, text.length);
+      }
+      if (sel && document.createRange) {
+        var range = document.createRange();
+        range.selectNodeContents(ta);
+        sel.removeAllRanges();
+        sel.addRange(range);
+        if (typeof ta.setSelectionRange === "function") {
+          ta.setSelectionRange(0, text.length);
+        }
+      }
+      return !!document.execCommand("copy");
+    } catch (e) {
+      return false;
+    } finally {
+      if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+      if (sel) {
+        try {
+          sel.removeAllRanges();
+          if (prevRange) sel.addRange(prevRange);
+        } catch (e2) { /* noop */ }
+      }
+    }
+  }
+
+  function tryClipboardApi(text) {
+    if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.writeText === "function") {
+      return navigator.clipboard.writeText(text);
+    }
+    return Promise.reject(new Error("clipboard api unavailable"));
   }
 
   els.copyBtn.addEventListener("click", function () {
     var text = els.copyPreview.textContent || "";
     if (!text) return;
-    copyText(text).then(function () {
-      lastCopiedText = text;
-      els.copyBtn.className = "btn-copy done";
-      els.copyBtnLabel.textContent = "복사됨 ✓";
-      els.copyHint.innerHTML = "복사됨! 아래 <b>카톡 채널로 상담하기</b> 버튼을 눌러 그대로 붙여넣으세요. <a class=\"copy-go\" href=\"#cta\">상담 버튼으로 이동 ↓</a>";
-      if (copyTimer) clearTimeout(copyTimer);
-      copyTimer = setTimeout(function () {
-        els.copyBtn.className = "btn-copy";
-        els.copyBtnLabel.textContent = COPY_LABEL;
-      }, 2500);
+
+    // 인앱 브라우저는 비동기 Promise 이후 제스처가 만료되므로 동기 execCommand 우선 시도
+    if (IS_INAPP) {
+      if (tryExecCopySync(text)) {
+        markCopySuccess(text, "exec_sync");
+        return;
+      }
+      tryClipboardApi(text).then(function () {
+        markCopySuccess(text, "clipboard");
+      }).catch(function () {
+        showManualCopyFallback(text);
+      });
+      return;
+    }
+
+    // 일반 브라우저는 Clipboard API 우선 -> 실패 시 동기 execCommand -> 실패 시 수동 복사 칸
+    tryClipboardApi(text).then(function () {
+      markCopySuccess(text, "clipboard");
     }).catch(function () {
-      els.copyBtn.className = "btn-copy";
-      els.copyBtnLabel.textContent = COPY_LABEL;
-      els.copyHint.textContent = "자동 복사가 안 되면 위 문장을 길게 눌러 직접 복사해 주세요.";
+      if (tryExecCopySync(text)) {
+        markCopySuccess(text, "exec_fallback");
+      } else {
+        showManualCopyFallback(text);
+      }
     });
   });
+
+  if (els.copyManualInput) {
+    els.copyManualInput.addEventListener("focus", function () {
+      try {
+        els.copyManualInput.select();
+        els.copyManualInput.setSelectionRange(0, els.copyManualInput.value.length);
+      } catch (e) { /* noop */ }
+    });
+    els.copyManualInput.addEventListener("click", function () {
+      try {
+        els.copyManualInput.select();
+        els.copyManualInput.setSelectionRange(0, els.copyManualInput.value.length);
+      } catch (e) { /* noop */ }
+    });
+  }
+
+  els.copyHint.addEventListener("click", function (e) {
+    var target = e.target;
+    if (target && target.getAttribute && target.getAttribute("data-log") === "copy_hint_jump") {
+      trackEvent("kakao_click", { position: "copy_hint_jump" });
+    }
+  });
+
+  if (els.kakaoBtn) {
+    els.kakaoBtn.addEventListener("click", function () {
+      trackEvent("kakao_click", { position: "cta_button" });
+    });
+  }
+
+  if (els.debugCopyBtn) {
+    els.debugCopyBtn.addEventListener("click", function () {
+      var json = JSON.stringify(window.rsLog.events(), null, 2);
+      if (tryExecCopySync(json)) {
+        els.debugCopyBtn.textContent = "복사됨 ✓";
+        setTimeout(function () { els.debugCopyBtn.textContent = "로그 JSON 복사"; }, 1800);
+      } else {
+        tryClipboardApi(json).then(function () {
+          els.debugCopyBtn.textContent = "복사됨 ✓";
+          setTimeout(function () { els.debugCopyBtn.textContent = "로그 JSON 복사"; }, 1800);
+        }).catch(function () {});
+      }
+    });
+  }
+
+  if (els.debugClearBtn) {
+    els.debugClearBtn.addEventListener("click", function () {
+      window.rsLog.clear();
+    });
+  }
 
   // 같은 공식을 예시 문구와 화면 양쪽에서 함께 쓴다
   function beRSOf(ticket, games, rooms, fixedPureWon) {
@@ -658,6 +959,7 @@
   }
 
   var state = { rooms: 8, games: 48, ticket: 20000, fixedPureWon: 0, maintWon: 0, totalWon: 0, curRS: 6, beRS: 5.6, pl: 0, diff: 0, valid: true };
+  var wasValid = false;
 
   function calc() {
     var rooms = num(roomsEl);
@@ -718,6 +1020,7 @@
       els.sBe.textContent = "–";
       els.sPl.textContent = "–";
       els.sPl.className = "sp";
+      wasValid = false;
       hideCopy();
       return;
     }
@@ -725,6 +1028,7 @@
     // 이용 요금이 너무 낮아 계산할 수 없는 경우
     if (contrib <= 0) {
       state.valid = false;
+      wasValid = false;
       setBadge("bad", "계산할 수 없음");
       els.verdict.textContent = "평균 이용 요금에서 부가세 10%를 뺀 금액이 게임당 유지보수비/R캐시비 2,000원보다 낮습니다. 이용 요금을 다시 확인해 주세요.";
       els.beRS.textContent = "–";
@@ -801,6 +1105,11 @@
 
     // 카톡 상담용 한 줄 요약 (계산 결과가 나온 상태에서만 노출)
     showCopy(summaryText());
+
+    if (!wasValid) {
+      wasValid = true;
+      trackEvent("calc_complete");
+    }
   }
 
   // 입력 이벤트
@@ -879,6 +1188,8 @@
   })();
 
   calc();
+  trackEvent("page_view");
+  if (DEBUG_MODE) renderDebugPanel();
 })();
 </script>
 </body>
